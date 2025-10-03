@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام الإدارة الذكي لفروج اللحم Ross 308</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* CSS مخصص للتطبيق */
+        body {
+            font-family: 'Cairo', sans-serif;
+            overscroll-behavior-y: contain;
+            background-color: #f7f9fc; /* خلفية أفتح */
+        }
+        .container-fluid {
+             max-width: 1400px;
+             margin: 0 auto;
+        }
+        .card {
+            background-color: white;
+            border-radius: 16px; /* زوايا أكثر استدارة */
+            padding: 1.5rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05); /* ظل أفضل */
+            transition: all 0.3s ease-in-out;
+            border: 1px solid #e5e7eb;
+        }
+        .metric-card {
+            background-color: #ffffff;
+            border-radius: 12px;
+            padding: 1rem;
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+            border: 1px solid #dbeafe;
+            text-align: center;
+        }
+        .metric-value {
+            font-size: 1.75rem; /* أكبر قليلاً */
+            font-weight: 800;
+            color: #1e3a8a;
+            margin-top: 0.5rem;
+        }
+        .metric-label {
+            font-size: 0.875rem;
+            color: #4b5563;
+        }
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border-radius: 10px;
+            font-weight: 700;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s ease-in-out;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .btn-primary {
+            background-color: #3b82f6; /* لون أزرق موحد */
+            color: white;
+        }
+        .btn-primary:hover {
+            background-color: #2563eb;
+        }
+        /* Style for the age input to look clean and editable */
+        #flock-age-input {
+            width: 100%;
+            text-align: center;
+            border: 2px solid #3b82f6;
+            background-color: #eff6ff;
+            color: #1e3a8a;
+            font-size: 1.75rem !important;
+            padding: 0.25rem 0;
+        }
+        /* General form inputs */
+        input[type="number"], input[type="date"], textarea {
+            width: 100%;
+            padding: 0.65rem;
+            border-radius: 8px;
+            border: 1px solid #d1d5db;
+            text-align: right;
+            font-size: 1rem;
+            background-color: #f9fafb;
+        }
+        /* Modal Styles remain the same */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.6);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 50;
+        }
+        .modal-content {
+            background: white;
+            padding: 2rem;
+            border-radius: 12px;
+            max-width: 550px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        /* Spinner */
+        .loader {
+            width: 24px;
+            height: 24px;
+            border: 3px solid #FFF;
+            border-bottom-color: transparent;
+            border-radius: 50%;
+            display: inline-block;
+            box-sizing: border-box;
+            animation: rotation 1s linear infinite;
+        }
+        @keyframes rotation {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="bg-gray-100">
+
+    <!-- لوحة المتابعة الرئيسية -->
+    <div id="dashboard-screen" class="p-4 md:p-8 container-fluid">
+        <!-- تم تعديل Header لنقل اسم المطور تحته مباشرة -->
+        <header class="mb-6 border-b pb-4">
+            <div class="flex justify-between items-center">
+                <!-- اسم التطبيق -->
+                <h1 class="text-3xl font-bold text-gray-800">نظام الإدارة الذكي لفروج اللحم (Ross 308)</h1>
+                <button id="reset-button" class="btn btn-danger text-sm bg-red-500 hover:bg-red-600">بدء دورة جديدة</button>
+            </div>
+             <!-- اسم المطور الجديد تحت العنوان -->
+            <p class="text-base text-gray-500 mt-1">تطوير: <span class="font-semibold text-blue-600">Eng Marwan AL Nasree</span></p>
+        </header>
+
+        <!-- المؤشرات السريعة (شريط علوي) -->
+        <div class="card mb-8">
+            <h2 class="text-xl font-bold text-gray-800 mb-4 border-b pb-2">المؤشرات السريعة (المستهدفة والديناميكية)</h2>
+            <!-- تم تعديل عدد الأعمدة ليصبح 4 وحذف خانة الأحياء -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-4 gap-4">
+                
+                <!-- 1. العمر (يوم) -->
+                <div class="metric-card bg-blue-50">
+                    <div class="metric-label font-bold text-blue-700">العمر (يوم)</div>
+                    <input type="number" id="flock-age-input" class="rounded-lg mt-1" value="0">
+                </div>
+
+                <!-- 2. علف/طير/اليوم (غرام) - مستهدف -->
+                <div class="metric-card">
+                    <div class="metric-label">علف/طير اليوم (غرام)</div>
+                    <div id="target-daily-feed" class="metric-value">--</div>
+                </div>
+
+                <!-- 3. الوزن المتوقع/طير (غرام) - مستهدف -->
+                <div class="metric-card">
+                    <div class="metric-label">الوزن المتوقع/طير (غرام)</div>
+                    <div id="target-weight-grams" class="metric-value">--</div>
+                </div>
+                
+                <!-- 4. FCR المستهدف - ديناميكي حسب العمر -->
+                <div class="metric-card bg-yellow-50">
+                    <div class="metric-label text-yellow-800 font-bold">معامل FCR المستهدف</div>
+                    <div id="target-fcr" class="metric-value text-yellow-800">--</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- الأقسام الرئيسية (بنية شبكية) -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+            <!-- العمود الأول: البيئة وإدخال البيانات -->
+            <div class="space-y-6 lg:col-span-2">
+                
+                <!-- 1. البيئة والأداء (مستهدف وفعلي) -->
+                <div class="card">
+                    <h2 class="text-xl font-bold text-blue-700 mb-4 border-b pb-2">البيئة والأداء (لليوم <span id="current-age-display">0</span>)</h2>
+                    <div class="grid grid-cols-2 md:grid-cols-6 gap-4 text-center">
+                        <div>
+                            <div class="metric-label">الحرارة المستهدفة (°م)</div>
+                            <div id="target-temp" class="metric-value text-green-700">--</div>
+                        </div>
+                        <div>
+                            <div class="metric-label">الرطوبة المستهدفة (%)</div>
+                            <div id="target-humidity" class="metric-value text-green-700">--</div>
+                        </div>
+                        <div>
+                            <div class="metric-label">الوزن المتوقع (غرام)</div>
+                            <div id="target-weight" class="metric-value text-green-700">--</div>
+                        </div>
+                         <div>
+                            <div class="metric-label text-red-700">نسبة النفوق الإجمالية (%)</div>
+                            <div id="total-mortality-rate" class="metric-value text-red-700">0%</div>
+                        </div>
+                        <!-- العلف الفعلي التراكمي -->
+                        <div class="bg-gray-50 rounded-lg p-2">
+                            <div class="metric-label">العلف المستهلك الفعلي (كغم)</div>
+                            <div id="actual-cumulative-feed" class="metric-value text-gray-700 text-xl">--</div>
+                        </div>
+                        <!-- FCR الفعلي التراكمي -->
+                        <div class="bg-gray-50 rounded-lg p-2">
+                            <div class="metric-label text-red-600">FCR الفعلي التراكمي</div>
+                            <div id="actual-fcr" class="metric-value text-red-600 text-xl">--</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. تسجيل بيانات اليوم -->
+                <div class="card">
+                    <h2 class="text-xl font-bold text-gray-800 mb-4 border-b pb-2">تسجيل بيانات اليوم</h2>
+                    <p id="data-entry-message" class="text-center font-semibold mb-4 hidden"></p>
+                    <form id="daily-data-form" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div class="md:col-span-1">
+                            <label for="actual-feed" class="block text-gray-700 font-semibold mb-2">العلف المستهلك (كغم)</label>
+                            <input type="number" step="0.1" id="actual-feed" class="form-input" placeholder="مثال: 150.5">
+                        </div>
+                        <div class="md:col-span-1">
+                            <label for="mortality-count" class="block text-gray-700 font-semibold mb-2">عدد النافق اليوم</label>
+                            <input type="number" id="mortality-count" class="form-input" value="0">
+                        </div>
+                        <div class="md:col-span-1">
+                            <label for="actual-weight" class="block text-gray-700 font-semibold mb-2">متوسط وزن الطائر (غرام)</label>
+                            <input type="number" id="actual-weight" class="form-input" placeholder="مطلوب كل 3-4 أيام">
+                        </div>
+                        <!-- حقل الملاحظات الجديد -->
+                        <div class="md:col-span-3">
+                            <label for="notes" class="block text-gray-700 font-semibold mb-2">الملاحظات/المشاهدات اليومية</label>
+                            <textarea id="notes" rows="3" class="form-input" placeholder="مثال: لوحظ انخفاض طفيف في استهلاك الماء. تم إعطاء فيتامين C"></textarea>
+                        </div>
+
+                        <button type="submit" id="save-daily-data" class="btn btn-primary w-full mt-2 md:col-span-3">حفظ بيانات اليوم</button>
+                    </form>
+                </div>
+
+            </div>
+            
+            <!-- العمود الثاني: النصائح والمستشار الصحي -->
+            <div class="space-y-6 lg:col-span-1">
+                
+                <!-- 3. النصائح والإرشادات الديناميكية -->
+                <div class="card bg-indigo-50 border-indigo-200">
+                    <h2 class="text-xl font-bold text-indigo-800 mb-4 border-b border-indigo-300 pb-2">💡 نصائح وإرشادات اليوم</h2>
+                    <p id="daily-tips-content" class="text-gray-700 leading-relaxed min-h-[100px]">سيتم عرض النصائح هنا...</p>
+                </div>
+
+                <!-- 4. المستشار الصحي الذكي -->
+                <div class="card text-center bg-green-50 border-green-200">
+                    <h2 class="text-xl font-bold text-green-700 mb-4">🩺 المستشار الصحي الذكي</h2>
+                    <p class="text-gray-600 mb-4 text-sm">حلل الأعراض المحتملة للقطيع بسرعة.</p>
+                    <button id="open-ai-modal-btn" class="btn btn-primary w-full bg-green-600 hover:bg-green-700">✨ استشارة فورية بالذكاء الاصطناعي</button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- إزالة إسناد المطور من الأسفل -->
+        <!--
+        <footer class="mt-8 text-center text-sm text-gray-500">
+            <p>تطوير: <span class="font-semibold text-gray-700">Eng Marwan AL Nasree</span></p>
+        </footer>
+        -->
+    </div>
+    
+    <!-- مودال المستشار الصحي -->
+    <div id="ai-modal" class="modal-overlay hidden">
+        <div class="modal-content">
+            <h2 class="text-2xl font-bold text-gray-800 mb-4">وصف حالة القطيع</h2>
+            <p class="text-gray-600 mb-4">اكتب بالتفصيل الأعراض التي تلاحظها، مع ذكر أي تغييرات في السلوك أو الشهية.</p>
+            <textarea id="symptoms-input" rows="5" class="w-full p-3 border rounded-lg mb-4 text-right" placeholder="مثال: الدجاج يعاني من خمول وإسهال أبيض وصعوبة في التنفس..."></textarea>
+            
+            <div id="ai-result" class="mt-4 p-3 bg-gray-100 rounded-lg min-h-[100px] text-gray-700 leading-relaxed"></div>
+            
+            <div class="flex justify-end gap-4 mt-6">
+                <button id="close-ai-modal-btn" class="btn btn-secondary">إغلاق</button>
+                <button id="analyze-symptoms-btn" class="btn btn-primary">
+                    <span id="analyze-btn-text">تحليل الأعراض</span>
+                    <span id="analyze-loader" class="loader hidden"></span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- مودال التأكيد المخصص لإعادة التعيين -->
+    <div id="confirm-reset-modal" class="modal-overlay hidden">
+        <div class="modal-content">
+            <h2 class="text-2xl font-bold text-red-600 mb-4">تأكيد بدء دورة جديدة</h2>
+            <p class="text-gray-700 mb-6">هل أنت متأكد تمامًا من بدء دورة جديدة؟ <strong>سيؤدي هذا الإجراء إلى حذف جميع البيانات المسجلة حاليًا بشكل نهائي وإعادة تعيين اللوحة ببيانات افتراضية جديدة.</strong></p>
+            
+            <div class="flex justify-end gap-4 mt-6">
+                <button id="cancel-reset-btn" class="btn btn-secondary">إلغاء</button>
+                <button id="confirm-reset-btn" class="btn btn-danger bg-red-600 hover:bg-red-700">نعم، ابدأ دورة جديدة</button>
+            </div>
+        </div>
+    </div>
+
+<script>
+// --- البيانات الإرشادية لفروج اللحم (Ross 308 Standards) ---
+// تم تمديد البيانات حتى 60 يومًا لحل مشكلة توقف المؤشرات بعد اليوم 42.
+const broilerGuideData = [
+    { day: 0, weight: 42, dailyFeed: 0, cumulativeFeed: 0, fcr: 0, temp: 33, humidity: 65 },
+    { day: 1, weight: 55, dailyFeed: 12, cumulativeFeed: 12, fcr: 0.92, temp: 33, humidity: 65 },
+    { day: 2, weight: 70, dailyFeed: 15, cumulativeFeed: 27, fcr: 0.96, temp: 33, humidity: 65 },
+    { day: 3, weight: 88, dailyFeed: 18, cumulativeFeed: 45, fcr: 1.00, temp: 32, humidity: 65 },
+    { day: 4, weight: 110, dailyFeed: 22, cumulativeFeed: 67, fcr: 1.02, temp: 32, humidity: 65 },
+    { day: 5, weight: 135, dailyFeed: 25, cumulativeFeed: 92, fcr: 1.04, temp: 31, humidity: 65 },
+    { day: 6, weight: 160, dailyFeed: 28, cumulativeFeed: 120, fcr: 1.06, temp: 31, humidity: 65 },
+    { day: 7, weight: 188, dailyFeed: 32, cumulativeFeed: 152, fcr: 1.08, temp: 30, humidity: 60 },
+    { day: 8, weight: 220, dailyFeed: 36, cumulativeFeed: 188, fcr: 1.10, temp: 30, humidity: 60 },
+    { day: 9, weight: 255, dailyFeed: 40, cumulativeFeed: 228, fcr: 1.12, temp: 30, humidity: 60 },
+    { day: 10, weight: 295, dailyFeed: 45, cumulativeFeed: 273, fcr: 1.14, temp: 29, humidity: 60 },
+    { day: 11, weight: 340, dailyFeed: 50, cumulativeFeed: 323, fcr: 1.16, temp: 29, humidity: 60 },
+    { day: 12, weight: 385, dailyFeed: 55, cumulativeFeed: 378, fcr: 1.18, temp: 29, humidity: 60 },
+    { day: 13, weight: 435, dailyFeed: 60, cumulativeFeed: 438, fcr: 1.20, temp: 28, humidity: 55 },
+    { day: 14, weight: 488, dailyFeed: 65, cumulativeFeed: 503, fcr: 1.22, temp: 28, humidity: 55 },
+    { day: 15, weight: 545, dailyFeed: 70, cumulativeFeed: 573, fcr: 1.24, temp: 28, humidity: 55 },
+    { day: 16, weight: 605, dailyFeed: 76, cumulativeFeed: 649, fcr: 1.26, temp: 27, humidity: 55 },
+    { day: 17, weight: 670, dailyFeed: 82, cumulativeFeed: 731, fcr: 1.28, temp: 27, humidity: 55 },
+    { day: 18, weight: 735, dailyFeed: 88, cumulativeFeed: 819, fcr: 1.30, temp: 27, humidity: 55 },
+    { day: 19, weight: 805, dailyFeed: 94, cumulativeFeed: 913, fcr: 1.32, temp: 26, humidity: 55 },
+    { day: 20, weight: 880, dailyFeed: 100, cumulativeFeed: 1013, fcr: 1.34, temp: 26, humidity: 55 },
+    { day: 21, weight: 955, dailyFeed: 106, cumulativeFeed: 1119, fcr: 1.36, temp: 26, humidity: 55 },
+    { day: 22, weight: 1035, dailyFeed: 112, cumulativeFeed: 1231, fcr: 1.38, temp: 25, humidity: 60 },
+    { day: 23, weight: 1115, dailyFeed: 118, cumulativeFeed: 1349, fcr: 1.40, temp: 25, humidity: 60 },
+    { day: 24, weight: 1200, dailyFeed: 124, cumulativeFeed: 1473, fcr: 1.42, temp: 25, humidity: 60 },
+    { day: 25, weight: 1285, dailyFeed: 130, cumulativeFeed: 1603, fcr: 1.44, temp: 24, humidity: 60 },
+    { day: 26, weight: 1375, dailyFeed: 136, cumulativeFeed: 1739, fcr: 1.46, temp: 24, humidity: 60 },
+    { day: 27, weight: 1465, dailyFeed: 142, cumulativeFeed: 1881, fcr: 1.48, temp: 24, humidity: 60 },
+    { day: 28, weight: 1560, dailyFeed: 148, cumulativeFeed: 2029, fcr: 1.50, temp: 23, humidity: 60 },
+    { day: 29, weight: 1655, dailyFeed: 153, cumulativeFeed: 2182, fcr: 1.52, temp: 23, humidity: 65 },
+    { day: 30, weight: 1750, dailyFeed: 158, cumulativeFeed: 2340, fcr: 1.54, temp: 23, humidity: 65 },
+    { day: 31, weight: 1850, dailyFeed: 163, cumulativeFeed: 2503, fcr: 1.56, temp: 22, humidity: 65 },
+    { day: 32, weight: 1950, dailyFeed: 168, cumulativeFeed: 2671, fcr: 1.58, temp: 22, humidity: 65 },
+    { day: 33, weight: 2050, dailyFeed: 172, cumulativeFeed: 2843, fcr: 1.60, temp: 22, humidity: 65 },
+    { day: 34, weight: 2150, dailyFeed: 176, cumulativeFeed: 3019, fcr: 1.62, temp: 21, humidity: 70 },
+    { day: 35, weight: 2250, dailyFeed: 180, cumulativeFeed: 3199, fcr: 1.64, temp: 21, humidity: 70 },
+    { day: 36, weight: 2350, dailyFeed: 184, cumulativeFeed: 3383, fcr: 1.66, temp: 21, humidity: 70 },
+    { day: 37, weight: 2450, dailyFeed: 188, cumulativeFeed: 3571, fcr: 1.68, temp: 21, humidity: 70 },
+    { day: 38, weight: 2550, dailyFeed: 191, cumulativeFeed: 3762, fcr: 1.70, temp: 20, humidity: 70 },
+    { day: 39, weight: 2650, dailyFeed: 194, cumulativeFeed: 3956, fcr: 1.72, temp: 20, humidity: 70 },
+    { day: 40, weight: 2750, dailyFeed: 197, cumulativeFeed: 4153, fcr: 1.74, temp: 20, humidity: 70 },
+    { day: 41, weight: 2840, dailyFeed: 200, cumulativeFeed: 4353, fcr: 1.76, temp: 20, humidity: 70 },
+    { day: 42, weight: 2930, dailyFeed: 202, cumulativeFeed: 4555, fcr: 1.78, temp: 20, humidity: 70 },
+    // --- بيانات ممتدة حتى 60 يومًا ---
+    { day: 43, weight: 3020, dailyFeed: 204, cumulativeFeed: 4759, fcr: 1.80, temp: 20, humidity: 70 },
+    { day: 44, weight: 3110, dailyFeed: 206, cumulativeFeed: 4965, fcr: 1.82, temp: 20, humidity: 70 },
+    { day: 45, weight: 3200, dailyFeed: 208, cumulativeFeed: 5173, fcr: 1.84, temp: 20, humidity: 70 },
+    { day: 46, weight: 3290, dailyFeed: 210, cumulativeFeed: 5383, fcr: 1.86, temp: 20, humidity: 70 },
+    { day: 47, weight: 3380, dailyFeed: 212, cumulativeFeed: 5595, fcr: 1.88, temp: 20, humidity: 70 },
+    { day: 48, weight: 3470, dailyFeed: 214, cumulativeFeed: 5809, fcr: 1.90, temp: 20, humidity: 70 },
+    { day: 49, weight: 3560, dailyFeed: 216, cumulativeFeed: 6025, fcr: 1.92, temp: 20, humidity: 70 },
+    { day: 50, weight: 3650, dailyFeed: 218, cumulativeFeed: 6243, fcr: 1.94, temp: 20, humidity: 70 },
+    { day: 51, weight: 3740, dailyFeed: 220, cumulativeFeed: 6463, fcr: 1.96, temp: 20, humidity: 70 },
+    { day: 52, weight: 3830, dailyFeed: 220, cumulativeFeed: 6683, fcr: 1.98, temp: 20, humidity: 70 },
+    { day: 53, weight: 3920, dailyFeed: 221, cumulativeFeed: 6904, fcr: 2.00, temp: 20, humidity: 70 },
+    { day: 54, weight: 4010, dailyFeed: 221, cumulativeFeed: 7125, fcr: 2.02, temp: 20, humidity: 70 },
+    { day: 55, weight: 4100, dailyFeed: 222, cumulativeFeed: 7347, fcr: 2.04, temp: 20, humidity: 70 },
+    { day: 56, weight: 4190, dailyFeed: 222, cumulativeFeed: 7569, fcr: 2.06, temp: 20, humidity: 70 },
+    { day: 57, weight: 4280, dailyFeed: 223, cumulativeFeed: 7792, fcr: 2.08, temp: 20, humidity: 70 },
+    { day: 58, weight: 4370, dailyFeed: 223, cumulativeFeed: 8015, fcr: 2.10, temp: 20, humidity: 70 },
+    { day: 59, weight: 4460, dailyFeed: 224, cumulativeFeed: 8239, fcr: 2.12, temp: 20, humidity: 70 },
+    { day: 60, weight: 4550, dailyFeed: 224, cumulativeFeed: 8463, fcr: 2.14, temp: 20, humidity: 70 },
+];
+
+/**
+ * بيانات افتراضية عند بدء دورة جديدة أو الدخول للمرة الأولى
+ */
+const DEFAULT_FLOCK_DATA = {
+    initialChickCount: 5000, 
+    startWeight: 42,         
+    // نستخدم تاريخ ثابت افتراضي للدخول المباشر
+    startDate: new Date().toISOString().split('T')[0], 
+    currentAge: 0,
+    dailyRecords: []
+};
+
+
+/**
+ * دالة للحصول على نصائح إرشادية تتغير حسب العمر
+ * @param {number} age - عمر الطائر باليوم
+ * @returns {string} النصائح والإرشادات المناسبة
+ */
+function getDailyTips(age) {
+    // جلب بيانات اليوم لدمجها في النصائح
+    const maxAge = broilerGuideData.length - 1;
+    // التأكد من عدم تجاوز حدود البيانات
+    const safeAge = Math.min(Math.max(0, age), maxAge);
+    const guide = broilerGuideData[safeAge];
+    
+    if (safeAge <= 3) {
+        return `ركّز على فترة التحضين: تأكد من أن درجة الحرارة ثابتة عند ${guide.temp}°م، وأن مصدر الماء متاح بسهولة. تحفيز الطيور على الأكل والشرب ضروري جداً.`;
+    } else if (safeAge <= 7) {
+        return "الأسبوع الأول حاسم. يجب فحص الفرشة يومياً وإزالة أي بلل. راقب معدل النفوق (المحسوب في لوحة المتابعة) وتأكد من أنه ضمن الحدود الطبيعية (<1%).";
+    } else if (safeAge <= 14) {
+        return "ابدأ بزيادة التهوية تدريجياً لتقليل الرطوبة وتحسين جودة الهواء. وسّع مساحة الحضانة ببطء لتشجيع الحركة وتجنب الازدحام.";
+    } else if (safeAge <= 21) {
+        return "مرحلة النمو السريع: تأكد من توافر العلف على مدار الساعة. التركيز على التهوية لتوفير الأكسجين الكافي للنمو وتجنب أمراض الجهاز التنفسي. الوزن المستهدف هو: " + guide.weight + " غرام.";
+    } else if (safeAge <= 35) {
+        return `مرحلة الإنهاء المبكر. الحرارة المرتفعة تشكل خطراً. حافظ على درجة الحرارة حول ${guide.temp}°م. راقب استهلاك الماء؛ أي انخفاض قد يدل على مشكلة صحية أو حرارية.`;
+    } else if (safeAge <= 45) { // توسيع النطاق
+        return "مرحلة الإنهاء: تحويل العلف إلى وزن يتطلب طاقة أقل. قلل الإجهاد على الطيور قدر الإمكان. تأكد من أن معامل التحويل الفعلي (FCR) قريب من الهدف المستهدف لهذا اليوم.";
+    } else if (safeAge <= 60) { // النطاق الجديد
+        return "أيام الحصاد المتقدمة: التركيز الكامل على جودة اللحم والأوزان النهائية. استمر في التحكم بالبيئة بدقة وتجنب أي إجهاد حراري أو ضوضاء. معامل FCR المستهدف: " + guide.fcr;
+    } else {
+        return "تم تجاوز الحد الأقصى للأيام المسجلة في دليل Ross 308 (60 يومًا). يرجى التخطيط للحصاد النهائي.";
+    }
+}
+
+
+document.addEventListener('DOMContentLoaded', () => {
+    // --- متغيرات العناصر ---
+    const resetButton = document.getElementById('reset-button');
+    const dataEntryMessage = document.getElementById('data-entry-message');
+    const flockAgeInput = document.getElementById('flock-age-input');
+    const currentAgeDisplay = document.getElementById('current-age-display');
+    const dailyTipsContent = document.getElementById('daily-tips-content');
+    const dailyDataForm = document.getElementById('daily-data-form');
+    
+    // حقل الملاحظات الجديد
+    const notesInput = document.getElementById('notes');
+
+    // عناصر مودال الذكاء الاصطناعي
+    const aiModal = document.getElementById('ai-modal');
+    const openAiModalBtn = document.getElementById('open-ai-modal-btn');
+    const closeAiModalBtn = document.getElementById('close-ai-modal-btn');
+    const analyzeSymptomsBtn = document.getElementById('analyze-symptoms-btn');
+    const symptomsInput = document.getElementById('symptoms-input');
+    const aiResultDiv = document.getElementById('ai-result');
+    const analyzeBtnText = document.getElementById('analyze-btn-text');
+    const analyzeLoader = document.getElementById('analyze-loader');
+    
+    // عناصر مودال التأكيد الجديد
+    const confirmResetModal = document.getElementById('confirm-reset-modal');
+    const confirmResetBtn = document.getElementById('confirm-reset-btn');
+    const cancelResetBtn = document.getElementById('cancel-reset-btn');
+
+    const MAX_GUIDE_AGE = broilerGuideData.length - 1; // الآن 60
+
+    let flockData = {};
+
+    // --- وظائف التطبيق ---
+    function loadData() {
+        const savedData = localStorage.getItem('broilerFlockData');
+        if (savedData) {
+            flockData = JSON.parse(savedData);
+        } else {
+            flockData = {...DEFAULT_FLOCK_DATA};
+            saveData();
+        }
+        showDashboard();
+    }
+
+    function saveData() {
+        localStorage.setItem('broilerFlockData', JSON.stringify(flockData));
+    }
+    
+    function showDashboard() {
+        // حساب العمر الحقيقي لليوم الحالي (يستخدم فقط كمرجع)
+        const startDate = new Date(flockData.startDate);
+        const today = new Date();
+        startDate.setHours(0, 0, 0, 0);
+        today.setHours(0, 0, 0, 0);
+        const ageToday = Math.max(0, Math.round((today - startDate) / (1000 * 60 * 60 * 24)));
+        
+        // تحديث العمر المعروض (إما العمر المحفوظ أو عمر اليوم الحقيقي كقيمة قصوى عند الدخول)
+        if (flockData.currentAge === undefined || isNaN(flockData.currentAge) || flockData.currentAge > ageToday) {
+             flockData.currentAge = ageToday;
+        }
+
+        saveData();
+        updateDashboard(flockData.currentAge);
+    }
+
+    function updateDashboard(ageInDays) {
+        if (!flockData.startDate) return;
+        
+        // منع تجاوز العمر للبيانات الإرشادية (الآن 60)
+        const safeAge = Math.min(Math.max(0, ageInDays), MAX_GUIDE_AGE);
+        flockData.currentAge = safeAge; // تحديث العمر الذي يتم عرضه في حقل الإدخال
+
+        const guide = broilerGuideData[safeAge] || broilerGuideData[MAX_GUIDE_AGE];
+
+        // --- تحديث عناصر الواجهة الرئيسية والمستهدفة (ديناميكية حسب العمر) ---
+        flockAgeInput.value = safeAge;
+        currentAgeDisplay.textContent = safeAge;
+
+        // تحديث أهداف البيئة والأداء (في قسم البيئة)
+        document.getElementById('target-temp').textContent = `${guide.temp}°`;
+        document.getElementById('target-humidity').textContent = `${guide.humidity}%`;
+        document.getElementById('target-weight').textContent = guide.weight; // الوزن المتوقع في قسم البيئة
+
+        // تحديث المؤشرات السريعة: المستهدف
+        document.getElementById('target-weight-grams').textContent = `${guide.weight} غرام`;
+        document.getElementById('target-daily-feed').textContent = `${guide.dailyFeed} غرام`;
+        document.getElementById('target-fcr').textContent = guide.fcr.toFixed(3); 
+
+        // تحديث النصائح والإرشادات الديناميكية
+        dailyTipsContent.textContent = getDailyTips(safeAge);
+        
+        // تحديث المؤشرات التراكمية (الفعلي) بناءً على العمر الجديد
+        calculateAndDisplayMetrics(safeAge);
+
+        const dayRecord = flockData.dailyRecords.find(r => r.day === safeAge);
+
+        // تحديث نموذج إدخال البيانات
+        if(dayRecord){
+            dataEntryMessage.textContent = `بيانات اليوم ${safeAge} مسجلة. يمكنك تعديلها أو الانتقال ليوم آخر.`;
+            dataEntryMessage.classList.remove('hidden', 'text-red-600');
+            dataEntryMessage.classList.add('text-green-600');
+            // Populate form with existing data for that day
+            document.getElementById('actual-feed').value = dayRecord.feedKg;
+            document.getElementById('mortality-count').value = dayRecord.mortality;
+            document.getElementById('actual-weight').value = dayRecord.avgWeight || '';
+            notesInput.value = dayRecord.notes || ''; // Populate notes
+
+        } else {
+            // Clear inputs for unsaved day
+            dataEntryMessage.classList.add('hidden');
+            
+            // Clear inputs if viewing an unsaved day
+             document.getElementById('actual-feed').value = '';
+             document.getElementById('mortality-count').value = '0';
+             document.getElementById('actual-weight').value = '';
+             notesInput.value = ''; // Clear notes
+        }
+    }
+
+    function calculateAndDisplayMetrics(upToAge) {
+        const initialCount = flockData.initialChickCount;
+        let totalMortality = 0;
+        let totalFeedKg = 0;
+        
+        // 1. تصفية السجلات حتى اليوم المحدد
+        const recordsUpToDate = flockData.dailyRecords.filter(r => r.day <= upToAge);
+
+        // 2. حساب إجمالي النافق والعلف حتى اليوم المحدد
+        recordsUpToDate.forEach(record => {
+            totalMortality += record.mortality;
+            totalFeedKg += record.feedKg;
+        });
+        
+        const currentCount = initialCount - totalMortality;
+
+        // 3. إيجاد آخر وزن فعلي مسجل (avgWeight > 0) حتى اليوم المحدد
+        const lastWeightRecord = [...recordsUpToDate]
+            .filter(r => r.avgWeight !== null && r.avgWeight > 0)
+            .pop();
+        
+        // إذا لم يكن هناك سجل وزن، نستخدم الوزن الأولي
+        const currentAvgWeightGrams = lastWeightRecord ? lastWeightRecord.avgWeight : flockData.startWeight;
+        const currentAvgWeightKg = (currentAvgWeightGrams / 1000); 
+
+        // 4. حساب الوزن المكتسب الكلي (مطلوب لحساب FCR)
+        const totalLiveWeightKg = currentAvgWeightKg * currentCount;
+        // الوزن المكتسب = الوزن الكلي الحالي للطيور الحية - الوزن الكلي الأولي لنفس عدد الطيور
+        // نستخدم initialCount هنا لتقدير الوزن الأولي الإجمالي الذي دخل المزرعة
+        const totalWeightGainKg = totalLiveWeightKg - (initialCount * (flockData.startWeight / 1000));
+        
+        // 5. حساب FCR الفعلي
+        let fcr = (totalWeightGainKg > 0) ? (totalFeedKg / totalWeightGainKg) : 0;
+        
+        // 6. حساب نسبة النفوق
+        const mortalityRate = (initialCount > 0) ? (totalMortality / initialCount) * 100 : 0;
+        
+        // 7. تحديث العناصر (الفعلي)
+        document.getElementById('total-mortality-rate').textContent = `${mortalityRate.toFixed(2)}%`;
+        document.getElementById('actual-fcr').textContent = fcr.toFixed(3); 
+        document.getElementById('actual-cumulative-feed').textContent = totalFeedKg.toFixed(2);
+    }
+
+    // --- وظائف Gemini API (المستشار الصحي) ---
+    function formatGeminiResponse(text) {
+        // تحويل تنسيق الماركداون إلى HTML مع المحافظة على التنقيط
+        return text
+            .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+            .replace(/^\s*[\*-]\s/gm, '<br>• ') // استبدال علامات التنقيط بعلامة النقطة مع كسر سطر
+            .replace(/\n\n/g, '<br><br>') // الحفاظ على الفقرات
+            .replace(/\n/g, '<br>');
+    }
+
+    async function analyzeSymptomsWithGemini(symptoms) {
+        analyzeBtnText.classList.add('hidden');
+        analyzeLoader.classList.remove('hidden');
+        analyzeSymptomsBtn.disabled = true;
+        aiResultDiv.innerHTML = "جاري التحليل، يرجى الانتظار...";
+
+        // NOTE: The API call below requires a valid API key and a runtime environment 
+        // that allows network requests. This key is empty by default.
+        const apiKey = ""; 
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+        
+        const systemPrompt = "أنت طبيب بيطري خبير متخصص في أمراض الدواجن. بناءً على الأعراض التالية التي يصفها المربي، قدم قائمة بالأمراض المحتملة، وأسبابها الشائعة، والإجراءات الأولية الموصى بها (مثل عزل الطيور المريضة، فحص درجة الحرارة، استشارة طبيب بيطري). أكد على أن هذا ليس بديلاً عن التشخيص المهني. قدم الإجابة بلغة عربية بسيطة ومنظمة على شكل نقاط.";
+        const userQuery = `العمر الحالي للقطيع هو ${flockData.currentAge} يوم. الأعراض الملاحظة: ${symptoms}`;
+
+        const payload = {
+            systemInstruction: { parts: [{ text: systemPrompt }] },
+            contents: [{ parts: [{ text: userQuery }] }],
+        };
+
+        try {
+            const response = await fetch(apiUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (!response.ok) {
+                if (response.status === 403) {
+                     throw new Error("فشل في المصادقة (403). يرجى التأكد من تفعيل Gemini API لحسابك.");
+                }
+                throw new Error(`خطأ في API: ${response.status} ${response.statusText}`);
+            }
+
+            const result = await response.json();
+            const text = result.candidates?.[0]?.content?.parts?.[0]?.text;
+
+            if (text) {
+                aiResultDiv.innerHTML = formatGeminiResponse(text);
+            } else {
+                aiResultDiv.textContent = "عذراً، لم نتمكن من الحصول على تحليل. يرجى المحاولة مرة أخرى.";
+            }
+        } catch (error) {
+            console.error("Gemini API call failed:", error);
+            // General error message for user
+            aiResultDiv.innerHTML = `<strong>🛑 خطأ في التحليل:</strong> ${error.message.includes('خطأ في API') ? error.message : "حدث خطأ غير متوقع. قد تكون المشكلة في الاتصال بالشبكة."}`;
+        } finally {
+            analyzeBtnText.classList.remove('hidden');
+            analyzeLoader.classList.add('hidden');
+            analyzeSymptomsBtn.disabled = false;
+        }
+    }
+    
+    // دالة لتنفيذ إعادة التعيين
+    function performReset() {
+        localStorage.removeItem('broilerFlockData');
+        // استخدام بيانات افتراضية جديدة وإعادة تعيين العمر والسجلات
+        flockData = {...DEFAULT_FLOCK_DATA, currentAge: 0, dailyRecords: []}; 
+        saveData();
+        updateDashboard(flockData.currentAge); // إعادة تحميل لوحة المتابعة
+        confirmResetModal.classList.add('hidden');
+        dataEntryMessage.textContent = `تم بدء دورة جديدة بنجاح! عدد الطيور الافتراضي: ${flockData.initialChickCount.toLocaleString('ar-IQ')}`;
+        dataEntryMessage.classList.remove('hidden', 'text-red-600');
+        dataEntryMessage.classList.add('text-green-600');
+        setTimeout(() => { dataEntryMessage.classList.add('hidden'); }, 5000);
+    }
+
+    // --- معالجات الأحداث ---
+
+    dailyDataForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const feedKg = parseFloat(document.getElementById('actual-feed').value) || 0;
+        const mortality = parseInt(document.getElementById('mortality-count').value) || 0;
+        // نستخدم null إذا كان حقل الوزن فارغاً
+        const avgWeight = document.getElementById('actual-weight').value === '' ? null : parseFloat(document.getElementById('actual-weight').value);
+        // حقل الملاحظات
+        const notes = notesInput.value.trim();
+
+        // رسالة مخصصة بدلاً من alert()
+        if(feedKg === 0 && mortality === 0 && (avgWeight === null || avgWeight === 0) && notes === '') {
+            dataEntryMessage.textContent = 'الرجاء إدخال بيانات (علف أو وفيات أو وزن أو ملاحظات) لحفظ سجل اليوم.';
+            dataEntryMessage.classList.remove('hidden', 'text-green-600');
+            dataEntryMessage.classList.add('text-red-600');
+            setTimeout(() => {
+                dataEntryMessage.classList.add('hidden');
+            }, 3000);
+            return;
+        }
+        
+        dataEntryMessage.classList.remove('text-red-600');
+        dataEntryMessage.classList.add('text-green-600');
+
+        const age = flockData.currentAge;
+        const existingRecordIndex = flockData.dailyRecords.findIndex(r => r.day === age);
+        // إضافة حقل الملاحظات إلى السجل
+        const record = { day: age, feedKg, mortality, avgWeight, notes };
+        
+        if (existingRecordIndex > -1) {
+            flockData.dailyRecords[existingRecordIndex] = record;
+        } else {
+            flockData.dailyRecords.push(record);
+        }
+        flockData.dailyRecords.sort((a,b) => a.day - b.day); // Keep records sorted
+        saveData();
+        updateDashboard(age);
+
+        dataEntryMessage.textContent = `تم حفظ بيانات اليوم ${age} بنجاح!`;
+        dataEntryMessage.classList.remove('hidden');
+    });
+
+    // معالج حدث زر "بدء دورة جديدة" (يفتح المودال الجديد)
+    resetButton.addEventListener('click', () => {
+        confirmResetModal.classList.remove('hidden');
+    });
+    
+    // معالج حدث زر "تأكيد إعادة التعيين"
+    confirmResetBtn.addEventListener('click', performReset);
+
+    // معالج حدث زر "إلغاء إعادة التعيين"
+    cancelResetBtn.addEventListener('click', () => {
+        confirmResetModal.classList.add('hidden');
+    });
+
+
+    // تحديث ديناميكي للمؤشرات عند تغيير العمر
+    flockAgeInput.addEventListener('change', (e) => {
+        let newAge = parseInt(e.target.value);
+
+        if(isNaN(newAge) || newAge < 0) {
+            newAge = flockData.currentAge; // Revert
+            dataEntryMessage.textContent = `يرجى إدخال عمر صحيح.`;
+            dataEntryMessage.classList.remove('hidden', 'text-green-600');
+            dataEntryMessage.classList.add('text-red-600');
+            setTimeout(() => {
+                dataEntryMessage.classList.add('hidden');
+                updateDashboard(newAge); // Re-render with the valid age
+            }, 3000);
+            return;
+        }
+        // سيتم التعامل مع Age > MAX_GUIDE_AGE داخل updateDashboard
+        updateDashboard(newAge); 
+    });
+    
+    // معالجات أحداث المودال الصحي
+    openAiModalBtn.addEventListener('click', () => {
+        aiModal.classList.remove('hidden');
+        aiResultDiv.innerHTML = ''; // Clear previous results
+        symptomsInput.value = ''; // Clear input
+    });
+    closeAiModalBtn.addEventListener('click', () => {
+        aiModal.classList.add('hidden');
+    });
+    analyzeSymptomsBtn.addEventListener('click', () => {
+        const symptoms = symptomsInput.value;
+        // رسالة مخصصة بدلاً من alert()
+        if (symptoms.trim().length < 10) {
+            aiResultDiv.innerHTML = "<span class='text-red-600 font-bold'>يرجى وصف الأعراض بشكل أكثر تفصيلاً (على الأقل 10 أحرف) للحصول على تحليل دقيق.</span>";
+            return;
+        }
+        analyzeSymptomsWithGemini(symptoms);
+    });
+
+    loadData();
+});
+</script>
+</body>
+</html>
